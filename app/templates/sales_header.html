@@ -1,0 +1,8 @@
+<div id="${header_id}" class="sales-entry-header" data-sales-generic-label="${generic_label}">
+  <div class="form-grid sales-period-grid">
+    <label for="${previous_id}"><span data-sales-label="previous">${previous_label}</span>${previous_control}</label>
+    <label for="${current_id}"><span data-sales-label="current">${current_label}</span><input id="${current_id}" type="datetime-local" step="1" required></label>
+    <label for="${note_id}"><span data-sales-label="note">メモ</span><input id="${note_id}" type="text" maxlength="1000"></label>
+  </div>
+  <p class="section-heading__note sales-date-help">日時は日本時間で入力します。同じ日の確認も保存できますが、同日分は日付按分の推計には含めません。</p>
+</div>

@@ -1,0 +1,15 @@
+<div class="product-image-field product-image-editor ${field_class}">
+  <div class="product-image-select">
+    <div class="product-image-heading">
+      <label for="${file_id}"><span>商品画像 <em>任意</em></span></label>
+      <label class="product-background-control" for="${background_id}">背景除去<select id="${background_id}" name="background_removal"><option value="false">OFF（使わない）</option><option value="true">ON（使う）</option></select></label>
+    </div>
+    <input id="${file_id}" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" aria-describedby="${help_id} ${preview_note_id}">
+    <small id="${help_id}">JPG・JPEG・PNG・WebP、5MB以下。未選択なら現在の画像を維持します。</small>
+  </div>
+  <div id="${preview_area_id}" class="product-image-preview-area" hidden><img id="${preview_id}" class="product-image ${preview_class}" alt="選択した商品画像のプレビュー" hidden><small id="${preview_note_id}"></small></div>
+  <div class="product-image-actions" hidden>
+    <button id="${cancel_id}" class="secondary-button" type="button" disabled hidden>選択を取り消す</button>
+    <button id="${reprocess_id}" class="secondary-button" type="button" title="保存済みの元画像を現在の背景除去設定で再加工します。その他の未保存の商品情報は変更しません。" disabled hidden>画像を再加工</button>
+  </div>
+</div>

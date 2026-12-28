@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>自動販売機 売上管理</title>
+    <link rel="stylesheet" href="/static/commonality-v1/style.css">
+    <script src="/static/commonality-v1/common.js" defer></script>
+    <script src="/static/commonality-v1/app.js" defer></script>
+    <script src="/static/commonality-v1/history.js" defer></script>
+    <script src="/static/commonality-v1/tobacco.js" defer></script>
+    <script src="/static/commonality-v1/operations.js" defer></script>
+    <script src="/static/commonality-v1/purchases.js" defer></script>
+    <script src="/static/commonality-v1/analytics.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="app-header__inner">
+        <h1>自動販売機 管理システム｜デモ</h1>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <div class="machine-toolbar"><div id="machine-tabs" class="tab-list machine-tabs" role="tablist" aria-label="自販機" data-dynamic-tabs></div><button id="machine-add-open" type="button" class="secondary-button">自販機を追加</button></div>
+      <form id="machine-add-form" class="product-form" hidden><h3>自販機を追加</h3><div class="form-grid"><label>機器名<input id="machine-add-name" required maxlength="255"></label><label>種類<select id="machine-add-type"><option value="beverage">飲料</option><option value="tobacco">たばこ</option></select></label></div><div class="form-actions"><button type="submit" class="primary-button">自販機を登録</button><button id="machine-add-close" type="button" class="secondary-button">閉じる</button></div><p id="machine-add-error" role="alert" hidden></p></form>
+      <div id="machine-workspace">
+      <div id="main-tabs" class="tab-list" role="tablist" aria-label="メインメニュー" aria-orientation="horizontal">
+        <button id="main-tab-placement" class="tab-button" type="button" role="tab" aria-controls="panel-placement" aria-selected="true" tabindex="0">商品配置</button>
+        <button id="main-tab-input" class="tab-button" type="button" role="tab" aria-controls="panel-sales" aria-selected="false" tabindex="-1">売上入力</button>
+        <button id="main-tab-purchase" class="tab-button" type="button" role="tab" aria-controls="panel-purchase" aria-selected="false" tabindex="-1">仕入入力</button>
+        <button id="main-tab-analysis" class="tab-button" type="button" role="tab" aria-controls="panel-analysis" aria-selected="false" tabindex="-1">売上分析</button>
+        <button id="main-tab-products" class="tab-button" type="button" role="tab" aria-controls="panel-products" aria-selected="false" tabindex="-1">商品マスタ</button>
+      </div>
+
+      <section id="panel-placement" class="sales-panel tab-panel" role="tabpanel" aria-labelledby="main-tab-placement" tabindex="0">
+        <div class="section-heading">
+          <h2 id="placement-title">自販機の商品配置</h2>
+          <button type="button" id="placement-edit-open" class="secondary-button">配置を編集</button>
+          <button type="button" id="placement-edit-back" class="secondary-button" hidden>配置一覧に戻る</button>
+          <button type="button" id="operation-reload" class="secondary-button">配置・履歴を再読み込み</button>
+        </div>
+
+        <section id="tobacco-front" hidden aria-busy="true">
+          <div id="tobacco-front-overview" class="placement-overview-wrap"><div id="tobacco-front-grid" class="tobacco-front-grid" role="list" aria-label="たばこ自販機の正面配置（5段×12列）"></div></div>
+          <div id="tobacco-placement-editor" hidden>
+            <div id="tobacco-layout-tabs" class="tab-list" role="tablist" aria-label="たばこの商品配置">
+              <button id="tobacco-layout-tab-display" class="tab-button" type="button" role="tab" aria-controls="tobacco-front-editor" aria-selected="true" tabindex="0">外側表示</button>
+              <button id="tobacco-layout-tab-internal" class="tab-button" type="button" role="tab" aria-controls="tobacco-internal-editor" aria-selected="false" tabindex="-1">内部CL</button>
+            </div>
+          <div id="tobacco-front-editor" class="tab-subpanel" role="tabpanel" aria-labelledby="tobacco-layout-tab-display">
+            <p class="section-heading__note">正面の表示位置を設定します。各枠の通常箱数は「内部CL」で設定します。</p>
+            <div class="placement-overview-wrap"><div id="tobacco-front-edit-grid" class="tobacco-front-grid tobacco-front-edit-grid" role="group" aria-label="たばこ正面の銘柄割り当て"></div></div>
+            <div class="form-actions"><button id="tobacco-front-save" type="button" class="primary-button" disabled>正面の配置を保存</button><button id="tobacco-front-reset" type="button" class="secondary-button">保存済みの配置を再読み込み</button></div>
+            <p id="tobacco-front-error" class="past-row-error" role="alert" hidden></p>
+          </div>
+          <div id="tobacco-internal-editor" class="tab-subpanel" role="tabpanel" aria-labelledby="tobacco-layout-tab-internal" hidden>
+            <h3>内部の商品配置</h3>
+            <p class="section-heading__note">商品マスタの銘柄を選び、各枠の通常箱数を入力して保存します。売上入力は同じ銘柄の通常箱数を合計します。</p>
+            <p id="tobacco-internal-transition" class="section-heading__note" hidden></p>
+            <div id="tobacco-face-tabs" class="tab-list" role="tablist" aria-label="内部CLの面">
+              <button id="tobacco-face-tab-1" class="tab-button" type="button" role="tab" aria-controls="tobacco-internal-face-1" aria-selected="true" tabindex="0">1面目</button>
+              <button id="tobacco-face-tab-2" class="tab-button" type="button" role="tab" aria-controls="tobacco-internal-face-2" aria-selected="false" tabindex="-1">2面目</button>
+            </div>
+            <div id="tobacco-internal-face-1" role="tabpanel" aria-labelledby="tobacco-face-tab-1"><div class="placement-overview-wrap"><div id="tobacco-internal-grid-1" class="tobacco-internal-board" role="group" aria-label="1面目の47枠"></div></div></div>
+            <div id="tobacco-internal-face-2" role="tabpanel" aria-labelledby="tobacco-face-tab-2" hidden><div class="placement-overview-wrap"><div id="tobacco-internal-grid-2" class="tobacco-internal-board" role="group" aria-label="2面目の15枠"></div></div></div>
+            <div class="form-actions"><button id="tobacco-internal-save" type="button" class="primary-button" disabled>内部の配置を保存</button><button id="tobacco-internal-reset" type="button" class="secondary-button">保存済みの内部配置を再読み込み</button></div>
+            <p id="tobacco-internal-error" class="past-row-error" role="alert" hidden></p>
+
+          </div>
+          </div>
+        </section>
+        <div id="placement-overview" class="placement-overview-wrap"><div id="display-overview-grid" class="display-overview-grid" role="list" aria-label="販売ボタンの配置（3行×10列）"></div></div>
+        <div id="placement-editor" hidden>
+        <p id="placement-help" class="section-heading__note">商品を入れ替える前に売上を保存すると、変更前の配置を履歴に残せます。外側の複数枠を同じCLへ紐づけできます。</p>
+        <div id="layout-tabs" class="tab-list" role="tablist" aria-label="商品配置の表示切替" aria-orientation="horizontal">
+          <button id="layout-tab-display" class="tab-button" type="button" role="tab" aria-controls="layout-panel-display" aria-selected="true" tabindex="0">外側表示（3×10）</button>
+          <button id="layout-tab-internal" class="tab-button" type="button" role="tab" aria-controls="layout-panel-internal" aria-selected="false" tabindex="-1">内部CL（5×5）</button>
+        </div>
+        <div id="layout-panel-display" class="tab-subpanel" role="tabpanel" aria-labelledby="layout-tab-display" tabindex="0">
+          <h3>外側表示（3行×10列）</h3>
+          <div class="table-wrap"><div id="display-slot-grid" class="display-slot-grid"></div></div>
+        </div>
+        <div id="layout-panel-internal" class="tab-subpanel" role="tabpanel" aria-labelledby="layout-tab-internal" tabindex="0" hidden>
+          <h3>内部の商品投入口（5×5）</h3>
+          <div id="internal-slot-grid" class="internal-slot-grid"></div>
+        </div>
+        </div>
+      </section>
+
+      <section id="panel-sales" class="sales-panel tab-panel" role="tabpanel" aria-labelledby="main-tab-input" tabindex="0" hidden>
+        <div id="sales-tabs" class="tab-list" role="tablist" aria-label="売上入力の表示切替" aria-orientation="horizontal">
+          <button id="sales-tab-new" class="tab-button" type="button" role="tab" aria-controls="panel-input" aria-selected="true" tabindex="0">売上の新規登録</button>
+          <button id="sales-tab-history" class="tab-button" type="button" role="tab" aria-controls="panel-history" aria-selected="false" tabindex="-1">売上履歴</button>
+        </div>
+      <section id="panel-input" class="sales-subpanel tab-subpanel" role="tabpanel" aria-labelledby="sales-tab-new" tabindex="0">
+        <h2 id="confirmation-title">売上の新規登録</h2>
+        <form id="tobacco-count-form" class="product-form" hidden novalidate><!-- sales-header:tobacco --><p>補充前残数と、実際に足した補充数を入力します。補充なしは0。両欄空欄は未確認です。初回だけ実在庫を登録します（売上なし）。Tabで残数・補充数を続けて入力できます。</p><div class="table-wrap"><table class="product-table tobacco-count-table"><thead><tr><th>銘柄</th><th>前回補充後</th><th>通常箱数</th><th>補充前残数</th><th>補充数</th><th>販売箱数</th></tr></thead><tbody id="tobacco-count-body"></tbody></table></div><p id="tobacco-count-total">合計 0箱・0円</p><p id="tobacco-count-error" role="alert" hidden></p><div class="form-actions"><button id="tobacco-count-save" type="submit" class="primary-button">在庫・売上を保存</button><button id="tobacco-count-reset" type="button" class="secondary-button">入力を再読込</button></div></form>
+        <form id="confirmation-form" class="product-form">
+          <label class="confirmation-filter"><input id="confirmation-historical" type="checkbox">過去の売上を登録</label>
+          <p id="confirmation-mode-note" class="section-heading__note">通常は最新の{{sales.generic}}から登録します。過去入力では開始・終了日時と当時の単価を指定します。</p>
+          <!-- sales-header:beverage -->
+          <div id="confirmation-normal-controls"><label class="confirmation-filter"><input id="confirmation-show-unplaced" type="checkbox" aria-controls="confirmation-input-body">CL未配置も表示</label><small id="confirmation-normal-keyboard">本数はTabで次、Shift+Tabで前の本数欄へ移動できます。</small></div>
+          <div id="confirmation-past-controls" hidden>
+            <div class="past-product-add"><label for="confirmation-past-product">商品名から追加（無効・未配置を含む）<input id="confirmation-past-product" type="search" list="confirmation-past-options" autocomplete="off" placeholder="商品名・容量で選択"></label><datalist id="confirmation-past-options"></datalist><button id="confirmation-past-add" type="button" class="secondary-button">商品を追加</button></div>
+            <p id="confirmation-quantity-help">空欄は登録しない。0は販売0本として登録。Tabで次、Shift+Tabで前の本数欄へ移動できます。</p>
+          </div>
+          <div class="table-wrap">
+            <table id="confirmation-input-table" class="product-table">
+              <thead><tr id="confirmation-input-head"><th>商品</th><th>温度</th><th>CL</th><th>単価</th><th>販売本数</th><th>売上金額</th></tr></thead>
+              <tbody id="confirmation-input-body"></tbody>
+            </table>
+          </div>
+          <p id="confirmation-preview-total">合計 0円</p>
+          <button id="confirmation-save" class="primary-button" type="submit" disabled>売上を保存</button>
+        </form>
+      </section>
+
+      <section id="panel-history" class="sales-subpanel tab-subpanel" role="tabpanel" aria-labelledby="sales-tab-history" tabindex="0" hidden>
+        <div class="section-heading"><h2 id="confirmation-history-title">売上確認履歴</h2><button id="history-reload" class="secondary-button" type="button">履歴を再読み込み</button></div>
+        <section id="tobacco-history" hidden><div id="tobacco-history-list" class="table-wrap history-list-scroll" role="region" aria-label="たばこ売上履歴一覧" tabindex="0"><table class="product-table history-list-table history-highlight"><thead><tr><th>{{sales.current}}</th><th>販売箱数</th><th>売上金額</th><th>状態</th><th>操作</th></tr></thead><tbody id="tobacco-history-body"></tbody></table></div><section id="tobacco-detail" class="history-detail" role="region" aria-labelledby="tobacco-detail-title" hidden><h3 id="tobacco-detail-title"></h3><p id="tobacco-detail-note"></p><div id="tobacco-detail-body" class="table-wrap"></div></section><form id="tobacco-editor" class="product-form" hidden novalidate><h3>在庫・売上を訂正</h3><p>保存値で開きます。訂正・取消では後続の期間と販売箱数も再計算し、確定前に影響を表示します。</p><label>{{sales.current}}<input id="tobacco-edit-date" type="datetime-local" step="1"></label><label>メモ<input id="tobacco-edit-note" maxlength="1000"></label><div class="table-wrap"><table class="product-table"><thead><tr><th>銘柄</th><th>補充前</th><th>補充後</th><th>途中補充</th><th>抜き取り</th><th>保存単価</th></tr></thead><tbody id="tobacco-edit-items"></tbody></table></div><p id="tobacco-edit-error" role="alert" hidden></p><div class="form-actions"><button id="tobacco-edit-save" class="primary-button">訂正内容を確認</button><button id="tobacco-edit-close" type="button" class="secondary-button">閉じる</button></div></form><details id="tobacco-revision-panel"><summary>訂正・取消の記録</summary><button type="button" id="tobacco-revisions-reload" class="secondary-button">訂正履歴を再読み込み</button><div id="tobacco-revisions"></div></details></section>
+        <div id="beverage-history-list" class="table-wrap history-list-scroll" role="region" aria-label="飲料売上履歴一覧" tabindex="0">
+          <table class="product-table history-list-table history-highlight">
+            <thead><tr><th>{{sales.previous}}</th><th>{{sales.current}}</th><th>販売本数</th><th>売上金額</th><th>状態</th><th>操作</th></tr></thead>
+            <tbody id="confirmation-history-body"></tbody>
+          </table>
+        </div>
+        <div id="confirmation-detail" class="history-detail" role="region" aria-labelledby="confirmation-detail-title" hidden>
+          <h3 id="confirmation-detail-title"></h3>
+          <div class="table-wrap">
+            <table class="product-table history-highlight">
+              <thead><tr><th>保存時の商品</th><th>分類</th><th>温度</th><th>単価</th><th>本数</th><th>金額</th><th>CL・表示位置</th></tr></thead>
+              <tbody id="confirmation-detail-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <form id="history-editor" class="product-form" hidden>
+          <h3>売上を編集</h3>
+          <p id="history-editor-title"></p>
+          <p class="section-heading__note">保存済みの値で開きます。単価や配置情報は現在のマスタ・CLで置き換えません。追加行の配置は不明として保存し、他の行や隣の記録は変更しません。</p>
+          <div class="form-grid"><label>{{sales.previous}}<input id="history-edit-start" type="datetime-local" step="1" required></label>
+            <label>{{sales.current}}<input id="history-edit-end" type="datetime-local" step="1" required></label>
+            <label>メモ<input id="history-edit-note" maxlength="1000"></label></div>
+          <p>日時は日本時間です。商品を選び直した場合は表示される商品情報も確認してください。当時単価・温度は自動変更しません。</p>
+          <div class="table-wrap"><table class="product-table"><thead><tr><th>保存時の商品</th><th>温度</th><th>本数</th><th>当時単価</th><th>金額</th><th>操作</th></tr></thead><tbody id="history-edit-items"></tbody></table></div>
+          <button id="history-add-item" class="secondary-button" type="button">明細行を追加</button>
+          <p id="history-edit-total"></p><p id="history-edit-error" role="alert" class="analysis-error" hidden></p>
+          <div class="form-actions"><button id="history-edit-save" class="primary-button" type="submit">訂正を保存</button><button id="history-edit-close" class="secondary-button" type="button">編集を閉じる</button></div>
+        </form>
+        <details id="history-revisions" hidden><summary>訂正・取消の記録</summary><button type="button" id="history-revisions-reload" class="secondary-button">訂正履歴を再読み込み</button><div id="history-revision-list"></div></details>
+      </section>
+
+      </section>
+      <section id="panel-purchase" class="sales-panel tab-panel" role="tabpanel" aria-labelledby="main-tab-purchase" tabindex="0" hidden>
+        <div id="purchase-tabs" class="tab-list" role="tablist" aria-label="仕入入力の表示切替">
+          <button id="purchase-new" class="tab-button" type="button" role="tab" aria-controls="purchase-entry" aria-selected="true" tabindex="0">仕入の新規登録</button>
+          <button id="purchase-list" class="tab-button" type="button" role="tab" aria-controls="purchase-history" aria-selected="false" tabindex="-1">仕入履歴</button>
+        </div>
+        <p id="purchase-status" role="status" hidden></p>
+        <section id="purchase-entry" class="sales-subpanel tab-subpanel" role="tabpanel" aria-labelledby="purchase-new">
+          <form id="purchase-form" class="product-form">
+            <div class="form-grid">
+              <label>仕入日<input id="purchase-day" type="date" required></label>
+            </div>
+            <div id="purchase-batch">
+              <div class="table-wrap"><table class="product-table" aria-label="仕入商品">
+                <thead><tr><th>商品・容量</th><th>仕入単位</th><th>仕入数量</th><th>仕入単価（税込・円）</th><th>仕入金額（税込）</th></tr></thead>
+                <tbody id="purchase-items"></tbody>
+              </table></div>
+              <output id="purchase-total" aria-live="polite"></output>
+            </div>
+            <div class="form-grid" id="purchase-edit" hidden>
+              <label>商品<select id="purchase-product" required disabled></select></label>
+              <div id="purchase-image"></div>
+              <label><span id="purchase-size-label">総数量</span><input id="purchase-size" type="number" inputmode="numeric" min="1" step="1" required disabled></label>
+              <label>仕入総額（税込・円）<input id="purchase-price" type="number" inputmode="numeric" min="0" step="1" required disabled></label>
+              <output id="purchase-unit" aria-live="polite"></output>
+            </div>
+            <div class="form-actions"><button id="purchase-submit" class="primary-button">登録する</button>
+              <button id="purchase-clear" type="button" class="secondary-button">入力クリア</button></div>
+          </form>
+        </section>
+        <section id="purchase-history" class="sales-subpanel tab-subpanel" role="tabpanel" aria-labelledby="purchase-list" hidden>
+          <div class="form-grid">
+            <label>商品名<input id="purchase-search" type="search"></label>
+            <label>開始日<input id="purchase-from" type="date"></label>
+            <label>終了日<input id="purchase-to" type="date"></label>
+          </div>
+          <div class="table-wrap history-list-scroll"><table class="product-table history-list-table">
+            <thead><tr><th>仕入日</th><th>商品名・容量</th><th>総数量</th><th>仕入総額（税込・円）</th><th>仕入単価</th><th>操作</th></tr></thead>
+            <tbody id="purchase-rows"></tbody>
+          </table></div>
+        </section>
+      </section>
+
+      <section id="panel-analysis" class="sales-panel tab-panel" role="tabpanel" aria-labelledby="main-tab-analysis" tabindex="0" hidden>
+        <div class="analysis-heading"><h2 id="analysis-machine-heading">月別・週別売上</h2><div class="analysis-heading-tools">
+        <button type="button" class="secondary-button" id="profit-toggle">利益分析</button>
+        <details id="analysis-method" class="analysis-method analysis-help"><summary aria-label="集計方法・表示の読み方" title="集計方法・表示の読み方">i</summary><div class="analysis-help-content"><p id="analysis-data-notice" hidden></p><p id="analysis-chart-note"></p>
+          <p>上段で選択した自販機を対象に、週・月・年別に日付按分の推計を表示します。日本時間で前回確認日を除き、今回確認日を含めます。飲料は本、たばこは箱の単位別に整数で日別配分し、余りは早い日付から1つずつ追加します。各日の売上は配分本数×保存単価です。実際に売れた日は不明なため推計です。</p>
+          <p>直近3・6か月／1年は当月を含む3・6・12か月の月初から今日までです。記録のない期間も選択できます。グラフ内の0は配分結果で、保存記録の有無とは異なります。</p>
+        </div></details>
+        </div></div>
+        <form id="analysis-filters" class="analysis-region analysis-conditions" aria-label="分析条件">
+          <div class="analysis-common">
+            <label>対象期間<select id="analysis-period"><option value="3m">直近3か月</option><option value="6m">直近6か月</option><option value="1y">直近1年</option><option value="all">全期間</option><option value="custom">日付を指定</option></select></label>
+            <label data-menus="overall category product ranking">集計単位<select id="analysis-granularity"><optgroup label="売上推移"><option value="month">月別（推計）</option><option value="week" selected>週別（日～土・推計）</option></optgroup><optgroup label="その他の集計"><option value="year">年別（推計）</option></optgroup></select></label>
+            <label data-menus="profit">表示内容<select id="profit-mode"><option value="gross">月別粗利益推移</option><option value="rate">月別粗利率推移</option><option value="gross_rank">商品別粗利益ランキング</option><option value="rate_rank">商品別粗利率ランキング</option></select></label>
+            <label data-menus="overall category product ranking">表示する数値<select id="analysis-metric"><option value="amount">売上金額</option><option value="quantity" selected>販売本数</option></select></label>
+          </div>
+          <div id="analysis-context" class="analysis-context">
+            <label data-menus="overall">分析対象<select id="analysis-target"><option value="all">全体</option><option value="category">区分別</option><option value="product">商品別</option><option value="comparison">商品比較</option></select></label>
+            <label id="analysis-category-field">区分<select id="analysis-category"><option value="">すべて</option></select></label>
+            <div id="analysis-product-host"></div>
+            <label id="analysis-search-field">商品名で絞り込み<input id="analysis-search" type="search" placeholder="商品名・容量・温度・ID" autocomplete="off"></label>
+            <label data-menus="ranking">並び順<select id="analysis-ranking-order"><option value="desc">多い順</option><option value="asc">少ない順</option></select></label>
+            <label data-menus="ranking">表示件数<select id="analysis-limit"><option value="5">5件</option><option value="10" selected>10件</option><option value="all">全件</option></select></label>
+          </div>
+          <details id="analysis-comparison-picker" class="analysis-comparison-picker" hidden>
+            <summary id="analysis-comparison-toggle">商品を選ぶ（0／0）</summary>
+            <div class="analysis-comparison-options">
+              <label>商品名検索<input id="analysis-comparison-search" type="search" placeholder="商品名・容量" autocomplete="off"></label>
+              <div class="analysis-comparison-actions"><button id="analysis-comparison-all" type="button" class="secondary-button">すべて選択</button><button id="analysis-comparison-none" type="button" class="secondary-button">すべて解除</button></div>
+              <div id="analysis-comparison-list" class="analysis-comparison-list" role="group" aria-label="比較する商品"></div>
+            </div>
+          </details>
+          <div class="analysis-filter-actions">
+            <details id="analysis-details"><summary>詳細条件</summary>
+              <div id="analysis-custom-dates" class="analysis-inline" hidden>
+                <label>期間開始日<input id="analysis-start" type="date" required></label>
+                <label>期間終了日<input id="analysis-end" type="date" required></label>
+              </div>
+              <div class="analysis-filter-grid">
+                <label data-menus="overall category product ranking">温度<select id="analysis-temperature"><option value="all">すべて（未設定を含む）</option><option value="HOT">HOTのみ</option><option value="ICE">ICEのみ</option></select></label>
+                <label id="analysis-product-field">商品<select id="analysis-product"><option value="">全商品</option></select></label>
+                <label data-menus="overall category product ranking">商品の温冷集計<select id="analysis-product-mode"><option value="combined" selected>温冷を合計</option><option value="separate">HOT／ICEを分離</option></select></label>
+              </div>
+            </details>
+            <button id="analysis-refresh" class="secondary-button" type="submit" title="条件変更時に自動集計します。最新データを取得し直す場合に使用します。">更新</button>
+          </div>
+        </form>
+        <section id="analysis-output" class="analysis-region analysis-output" aria-label="分析結果">
+        <p id="analysis-loading" role="status" hidden>集計中です。</p>
+        <p id="analysis-error" class="analysis-error" role="alert" hidden></p>
+        <ul id="analysis-warnings" class="analysis-notice" hidden></ul>
+        <p id="analysis-empty" class="analysis-empty" hidden></p>
+        <div id="analysis-summary" class="analysis-summary"></div>
+        <div id="analysis-product-temperatures" class="analysis-temperature-chips" hidden></div>
+        <div id="analysis-results" hidden aria-busy="false">
+          <div class="analysis-result-heading"><button id="analysis-trend-back" class="text-button" type="button" hidden>月別・週別売上へ戻る</button>
+            <div class="analysis-graph-heading"><h3 id="analysis-chart-title" tabindex="-1"><span id="analysis-result-title" aria-live="polite">条件を選択してください。</span></h3><p id="analysis-basis" class="analysis-basis" aria-live="polite"></p></div>
+            <div id="analysis-representation" class="analysis-segments" role="group" aria-label="表示形式">
+              <button type="button" data-representation="graph" aria-pressed="true">グラフ</button>
+              <button type="button" data-representation="table" aria-pressed="false">数値表</button>
+            </div>
+          </div>
+          <div id="analysis-main-view">
+            <div id="analysis-chart" class="analysis-chart"></div>
+            <div id="analysis-tooltip" class="analysis-tooltip" role="tooltip" hidden></div>
+            <div id="analysis-table-wrap" class="table-wrap" hidden><table id="analysis-table" class="product-table"></table></div>
+          </div>
+          <div id="profit-products" class="table-wrap" hidden><table class="product-table" id="profit-table"></table></div>
+          <div id="analysis-drilldown" hidden>
+            <button id="analysis-detail-back" class="secondary-button" type="button">分析に戻る</button>
+            <h4 id="analysis-detail-title"></h4>
+            <p id="analysis-detail-note"></p>
+            <div id="analysis-detail-summary" class="analysis-detail-summary" hidden aria-live="polite"></div>
+            <label id="analysis-zero-control" class="analysis-zero-control" hidden><input id="analysis-show-zero" type="checkbox" aria-controls="analysis-detail-table"><span id="analysis-zero-label">0円・0本の明細も表示</span></label>
+            <p id="analysis-detail-empty" class="analysis-basis" hidden></p>
+            <p id="analysis-detail-loading" role="status" hidden>詳細を取得中です。</p>
+            <p id="analysis-detail-error" class="analysis-error" role="alert" hidden></p>
+            <div class="table-wrap"><table id="analysis-detail-table" class="product-table"></table></div>
+            <details id="analysis-sources" class="analysis-sources" hidden><summary id="analysis-sources-heading">明細</summary><div id="analysis-source-list"></div></details>
+          </div>
+        </div>
+          <details id="analysis-more" class="analysis-more">
+          <summary>補助分析・設定</summary>
+          <div id="analysis-menu" class="analysis-extra-controls">
+            <label>表示内容<select id="analysis-view"><option value="overall">月別・週別売上</option><option value="category">区分の構成比</option><option value="product">商品詳細</option><option value="ranking">ランキング</option><option value="profit">利益分析</option></select></label>
+          </div>
+        </details>
+      </section>
+
+      </section>
+
+      <section id="panel-products" class="product-panel tab-panel" role="tabpanel" aria-labelledby="main-tab-products" tabindex="0" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">商品</p>
+            <h2 id="product-title">商品マスタ</h2>
+          </div>
+          <p class="section-heading__note">
+            販売価格は必須です。無効化した商品は過去データ参照用に残ります。
+          </p>
+        </div>
+
+        <section id="tobacco-master" hidden>
+          <h3>たばこ商品マスタ（全たばこ機で共通）</h3>
+          <form id="tobacco-product-form" class="product-form">
+            <div class="form-grid"><label>銘柄名<input id="tobacco-product-id" type="hidden"><input id="tobacco-product-name" required maxlength="255"></label><label>箱単価（円）<input id="tobacco-product-price" type="number" min="0" step="1" required></label><label>1カートンの入数（箱）<input name="pack_size" type="number" min="1" step="1" inputmode="numeric"></label><label>表示順<input id="tobacco-product-order" type="number" min="0" step="1" value="0" required></label></div>
+            <!-- product-image-editor:tobacco -->
+            <label class="note-field">メモ<textarea id="tobacco-product-note" maxlength="1000" rows="1"></textarea></label><div class="form-actions"><button id="tobacco-product-save" class="primary-button" type="submit">銘柄を登録</button><button id="tobacco-product-reset" class="secondary-button" type="button">入力をクリア</button><button id="tobacco-open-placement" class="secondary-button" type="button">商品配置へ</button></div><p id="tobacco-product-error" role="alert" hidden></p>
+          </form>
+          <div class="section-heading"><h3>商品一覧</h3><button id="tobacco-product-reload" class="secondary-button" type="button">一覧を再読み込み</button></div><div class="table-wrap"><table class="product-table"><thead><tr><th>表示順</th><th>商品ID</th><th>銘柄名・画像</th><th>箱単価</th><th>状態</th><th>操作</th></tr></thead><tbody id="tobacco-product-list"></tbody></table></div>
+        </section>
+        <div id="beverage-master">
+        <form id="product-form" class="product-form">
+          <input type="hidden" id="product-id" name="id">
+
+          <div class="form-grid">
+            <label>
+              <span>商品名 <strong>必須</strong></span>
+              <input id="product-name" name="name" type="text" maxlength="255" autocomplete="off" required>
+            </label>
+
+            <label>
+              <span>分類 <strong>必須</strong></span>
+              <select id="product-category" name="category" required>
+                <option value="ビール">ビール</option>
+                <option value="発泡酒">発泡酒</option>
+                <option value="チューハイ">チューハイ</option>
+                <option value="ハイボール">ハイボール</option>
+                <option value="日本酒">日本酒</option>
+                <option value="焼酎">焼酎</option>
+                <option value="ワイン">ワイン</option>
+                <option value="その他">その他</option>
+              </select>
+            </label>
+
+            <label>
+              <span>容量 <strong>必須</strong></span>
+              <input id="product-capacity" name="capacity" type="text" maxlength="100" placeholder="例: 350ml" required>
+            </label>
+
+
+
+            <label>
+              <span>販売価格 <strong>必須</strong></span>
+              <input id="product-sale-price" name="sale_price" type="number" inputmode="numeric" min="0" step="1" required>
+            </label>
+
+            <label>1ケースの入数（本）<input name="pack_size" type="number" min="1" step="1" inputmode="numeric"></label>
+            <label>
+              <span>表示順 <strong>必須</strong></span>
+              <input id="product-display-order" name="display_order" type="number" inputmode="numeric" min="0" step="1" value="0" required>
+            </label>
+          </div>
+
+          <!-- product-image-editor:beverage -->
+
+          <label class="note-field">
+            <span>メモ <em>任意</em></span>
+            <textarea id="product-note" name="note" rows="3" maxlength="1000"></textarea>
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="primary-button" id="product-submit">登録する</button>
+            <button type="button" class="secondary-button" id="product-reset">入力をクリア</button>
+          </div>
+        </form>
+
+        <div class="table-toolbar">
+          <h3>商品一覧</h3>
+          <button type="button" class="secondary-button" id="product-reload">再読み込み</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="product-table">
+            <thead>
+              <tr>
+                <th scope="col">表示順</th>
+                <th scope="col">商品名</th>
+                <th scope="col">分類</th>
+                <th scope="col">容量</th>
+                <th scope="col">画像</th>
+                <th scope="col">販売価格</th>
+                <th scope="col">状態</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="product-table-body">
+              <tr>
+                <td colspan="8" class="empty-cell">商品を読み込んでいます</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </section>
+
+      </div>
+    </main>
+  </body>
+</html>

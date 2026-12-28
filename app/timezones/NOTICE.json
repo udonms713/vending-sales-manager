@@ -1,0 +1,14 @@
+{
+  "package": "tzdata",
+  "version": "2026.6",
+  "wheel_url": "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl",
+  "wheel_sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+  "timezone": "Asia/Tokyo",
+  "tzif_sha256": "59a3871430f0d3b93e619fa30a43a41d1e88bdd49ff26f09d0f405a500706f96",
+  "license_files": [
+    "tzdata-2026.6.dist-info/licenses/LICENSE",
+    "tzdata-2026.6.dist-info/licenses/licenses/LICENSE_APACHE"
+  ],
+  "runtime_uses_stdlib_zoneinfo_from_file": true,
+  "packages_installed": false
+}

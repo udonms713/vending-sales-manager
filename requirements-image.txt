@@ -1,0 +1,5 @@
+-r requirements.txt
+rembg[cpu]==2.0.87
+onnxruntime==1.32.0
+numpy==2.5.5
+scipy==1.18.1
